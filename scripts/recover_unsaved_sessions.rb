@@ -8,6 +8,14 @@ require "embedder"
 module RecoverUnsavedSessions
   DB_PATH = File.expand_path("../../db/claude-session.db", __FILE__).freeze
   DEFAULT_PROJECTS_DIR = File.expand_path("~/.claude/projects").freeze
+  LOG_PATH = File.expand_path("~/.claude/session-saver-hook.log").freeze
+
+  def self.log(message)
+    File.open(LOG_PATH, "a") do |f|
+      f.puts "[#{Time.now.iso8601}] [recover_unsaved_sessions] #{message}"
+    end
+  rescue StandardError
+  end
 
   def self.find_transcript_files(projects_dir)
     Dir.glob(File.join(projects_dir, "**", "*.jsonl")).sort
@@ -30,15 +38,26 @@ module RecoverUnsavedSessions
   def self.recover(projects_dir: DEFAULT_PROJECTS_DIR, store: nil)
     store ||= SessionStore.new(DB_PATH)
     transcripts = find_transcript_files(projects_dir)
+    log "scanning #{transcripts.size} transcript file(s) under #{projects_dir}"
     recovered = 0
+    skipped = 0
 
     transcripts.each do |path|
       messages = read_transcript(path)
-      next if messages.empty?
+      if messages.empty?
+        skipped += 1
+        next
+      end
 
       content = build_content(messages)
-      next if content.nil? || content.strip.empty?
-      next if already_saved?(content, store)
+      if content.nil? || content.strip.empty?
+        skipped += 1
+        next
+      end
+      if already_saved?(content, store)
+        skipped += 1
+        next
+      end
 
       started_at, last_interaction_at = extract_timestamps(messages)
       session_id = File.basename(path, ".jsonl")
@@ -54,9 +73,11 @@ module RecoverUnsavedSessions
       )
       recovered += 1
     rescue => e
+      log "error processing #{path}: #{e.class}: #{e.message}"
       warn "recover_unsaved_sessions: error processing #{path}: #{e.message}"
     end
 
+    log "done: recovered=#{recovered} skipped=#{skipped} total_scanned=#{transcripts.size}"
     recovered
   end
 
@@ -96,6 +117,19 @@ module RecoverUnsavedSessions
 end
 
 if __FILE__ == $0
+  RecoverUnsavedSessions.log "hook invoked pid=#{Process.pid} parent=#{Process.ppid}"
+  if Process.respond_to?(:fork) && (pid = Process.fork)
+    # parent exits immediately so hook does not wait
+    RecoverUnsavedSessions.log "parent exiting, detached child pid=#{pid}"
+    exit 0
+  end
+  begin
+    Process.setsid
+  rescue StandardError
+  end
+  $stdin.reopen(File::NULL)
+  $stdout.reopen(RecoverUnsavedSessions::LOG_PATH, "a")
+  $stderr.reopen(RecoverUnsavedSessions::LOG_PATH, "a")
   count = RecoverUnsavedSessions.recover
-  warn "recover_unsaved_sessions: recovered #{count} session(s)"
+  RecoverUnsavedSessions.log "exit: recovered #{count} session(s)"
 end

@@ -6,6 +6,14 @@ require "embedder"
 
 module CaptureSession
   DB_PATH = File.expand_path("../../db/claude-session.db", __FILE__).freeze
+  LOG_PATH = File.expand_path("~/.claude/session-saver-hook.log").freeze
+
+  def self.log(message)
+    File.open(LOG_PATH, "a") do |f|
+      f.puts "[#{Time.now.iso8601}] [capture_session] #{message}"
+    end
+  rescue StandardError
+  end
 
   def self.parse_hook_input(json_str)
     data = JSON.parse(json_str)
@@ -56,16 +64,23 @@ module CaptureSession
 
   def self.run(json_str, store: nil)
     parsed = parse_hook_input(json_str)
+    log "fired session_id=#{parsed[:session_id]} project=#{parsed[:project]} transcript=#{parsed[:transcript_path]}"
     messages = read_transcript(parsed[:transcript_path])
-    return if messages.empty?
+    if messages.empty?
+      log "skip: transcript empty or unreadable"
+      return
+    end
 
     content = build_content(messages)
-    return if content.nil? || content.strip.empty?
+    if content.nil? || content.strip.empty?
+      log "skip: no user/assistant content"
+      return
+    end
 
     started_at, last_interaction_at = extract_timestamps(messages)
 
     store ||= SessionStore.new(DB_PATH)
-    store.store(
+    id = store.store(
       content: content,
       source: "claude_code",
       project: parsed[:project],
@@ -73,12 +88,29 @@ module CaptureSession
       started_at: started_at,
       last_interaction_at: last_interaction_at
     )
+    log "stored id=#{id} content_len=#{content.length} session_id=#{parsed[:session_id]}"
+    id
   rescue => e
+    log "error: #{e.class}: #{e.message}"
     warn "capture_session error: #{e.message}"
   end
 end
 
 if __FILE__ == $0
   input = $stdin.read
+  CaptureSession.log "hook invoked pid=#{Process.pid} parent=#{Process.ppid} input_bytes=#{input.bytesize}"
+  if Process.respond_to?(:fork) && (pid = Process.fork)
+    # parent exits immediately so hook does not wait
+    CaptureSession.log "parent exiting, detached child pid=#{pid}"
+    exit 0
+  end
+  # child continues detached
+  begin
+    Process.setsid
+  rescue StandardError
+  end
+  $stdin.reopen(File::NULL)
+  $stdout.reopen(CaptureSession::LOG_PATH, "a")
+  $stderr.reopen(CaptureSession::LOG_PATH, "a")
   CaptureSession.run(input)
 end
