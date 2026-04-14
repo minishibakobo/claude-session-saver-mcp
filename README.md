@@ -11,6 +11,33 @@ Claude Code / Claude Desktop との全セッション履歴を SQLite に保存�
 
 同じ Mac で両方走らせる想定。責務を分けてある。
 
+## 複数 Mac で使うときの前提
+
+**DB 本体は各 Mac ローカル、`chiebukuro.json` は iCloud で共有**というのが前提構成。以下の条件を全 Mac で揃えて初めて成立する。
+
+| 要素 | 場所 | 同期 |
+|------|------|------|
+| DB (`claude-session.db`) | `~/dev/src/github.com/bash0C7/claude-session-saver-mcp/db/` | 各 Mac ローカル（iCloud 外） |
+| 設定 (`chiebukuro.json`) | `~/Library/Mobile Documents/com~apple~CloudDocs/dotfiles/chiebukuro-mcp/chiebukuro-mcp/` | iCloud 同期 |
+| Hook (`~/.claude/settings.json`) | dotfiles → symlink | GNU stow + iCloud 同期 |
+
+- `chiebukuro.json` は **1 ファイルで全 Mac 共有**
+- そこに書く `path` は **全 Mac で同一ディレクトリ** を指す必要がある
+- → 全 Mac で **同じユーザー名 + 同じ ghq convention (`~/dev/src/<domain>/<org>/<repo>/`)** で clone しておく
+
+この制約さえ守れば、各 Mac で独立に hook が動いて各ローカル DB に保存される。Mac 間の session 内容は別々（cross-Mac 同期はしない）。DB マージが必要になったら、別途 dump/merge スクリプトを足す。
+
+### 新しい Mac でセットアップする流れ
+
+1. 同じユーザー名 `bash` でログイン
+2. `ghq get git@github.com:bash0C7/claude-session-saver-mcp.git` で clone（path が前 Mac と同じになる）
+3. `bundle install`
+4. dotfiles を stow で展開（`~/.claude/settings.json` が symlink で準備される）
+5. Claude Code 再起動 → hooks 発火、SessionStart で scan が走って空の DB が初期化される
+6. 以降、この Mac で使ったセッションが自動保存される
+
+**`.claude/skills/claude-session-saver-install-hooks/SKILL.md` は hook だけの面倒見。README / CLAUDE.md も必ず通読すること。**
+
 ## 動作の流れ
 
 ### Claude Code（自動）

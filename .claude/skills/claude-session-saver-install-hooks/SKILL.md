@@ -7,6 +7,17 @@ description: Use when the user asks to install/register/setup Claude Code hooks 
 
 Installs the two hooks needed to auto-capture Claude Code sessions into claude-session-saver-mcp's SQLite DB.
 
+## MANDATORY FIRST STEP
+
+**Before doing anything, read both of these files in full:**
+
+1. `README.md` — project overview, multi-Mac deployment constraints, setup flow
+2. `CLAUDE.md` — hook-related pitfalls (settings.json vs .local, ObjC fork-safety, event selection)
+
+These contain the authoritative current constraints. This SKILL.md may lag behind; the repo-level docs are the source of truth. If this skill and those files disagree, the files win.
+
+Do not skip this step. Hook installation without reading the multi-Mac deployment constraints in README.md leads to broken chiebukuro.json references across machines.
+
 ## When to use
 
 - User says: "session-saver の hook いれて" / "install hooks" / "セッション保存 hook 登録"

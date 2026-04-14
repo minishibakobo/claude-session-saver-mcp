@@ -64,6 +64,17 @@ chiebukuro.json への DB 追記や Claude Code hook 登録など外部連携は
 
 Hook 登録作業は `.claude/skills/claude-session-saver-install-hooks/` スキル参照。
 
+## 複数 Mac で使うときの前提
+
+- DB (`claude-session.db`) は **各 Mac ローカル**（iCloud 外、git 外）
+- `chiebukuro.json` は **iCloud 同期**（dotfiles 経由）
+- → `chiebukuro.json` に書く `path` は全 Mac で同一ディレクトリを指す必要がある
+- → 全 Mac で同じユーザー名 + 同じ ghq convention (`~/dev/src/<domain>/<org>/<repo>/`) で clone しておく
+- Mac 間の session 内容は別々（cross-Mac 同期はしない）
+- 将来マージが必要なら long-term-memory と同じ dump/merge (iCloud NDJSON) パターンを足す
+
+詳細は README.md の「複数 Mac で使うときの前提」セクション参照。新規 Mac セットアップ手順もそこにある。
+
 ## ログ
 
 hook 実行ログ: `~/.claude/session-saver-hook.log`
