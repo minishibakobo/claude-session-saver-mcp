@@ -110,16 +110,7 @@ module RecoverUnsavedSessions
 end
 
 if __FILE__ == $0
-  RecoverUnsavedSessions.log "hook invoked pid=#{Process.pid} parent=#{Process.ppid}"
-  if Process.respond_to?(:fork) && (pid = Process.fork)
-    # parent exits immediately so hook does not wait
-    RecoverUnsavedSessions.log "parent exiting, detached child pid=#{pid}"
-    exit 0
-  end
-  Process.setsid
-  $stdin.reopen(File::NULL)
-  $stdout.reopen(RecoverUnsavedSessions::LOG_PATH, "a")
-  $stderr.reopen(RecoverUnsavedSessions::LOG_PATH, "a")
+  RecoverUnsavedSessions.log "hook invoked pid=#{Process.pid}"
   count = RecoverUnsavedSessions.recover
   RecoverUnsavedSessions.log "exit: recovered #{count} session(s)"
 end

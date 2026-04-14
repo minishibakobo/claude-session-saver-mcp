@@ -91,16 +91,6 @@ end
 
 if __FILE__ == $0
   input = $stdin.read
-  CaptureSession.log "hook invoked pid=#{Process.pid} parent=#{Process.ppid} input_bytes=#{input.bytesize}"
-  if Process.respond_to?(:fork) && (pid = Process.fork)
-    # parent exits immediately so hook does not wait
-    CaptureSession.log "parent exiting, detached child pid=#{pid}"
-    exit 0
-  end
-  # child continues detached
-  Process.setsid
-  $stdin.reopen(File::NULL)
-  $stdout.reopen(CaptureSession::LOG_PATH, "a")
-  $stderr.reopen(CaptureSession::LOG_PATH, "a")
+  CaptureSession.log "hook invoked pid=#{Process.pid} input_bytes=#{input.bytesize}"
   CaptureSession.run(input)
 end
