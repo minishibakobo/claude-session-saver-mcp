@@ -12,7 +12,6 @@ module CaptureSession
     File.open(LOG_PATH, "a") do |f|
       f.puts "[#{Time.now.iso8601}] [capture_session] #{message}"
     end
-  rescue StandardError
   end
 
   def self.parse_hook_input(json_str)
@@ -37,9 +36,6 @@ module CaptureSession
         warn "capture_session: skipping malformed line: #{e.message}"
         nil
       end
-  rescue => e
-    warn "capture_session: failed to read transcript: #{e.message}"
-    []
   end
 
   def self.build_content(messages)
@@ -90,9 +86,6 @@ module CaptureSession
     )
     log "stored id=#{id} content_len=#{content.length} session_id=#{parsed[:session_id]}"
     id
-  rescue => e
-    log "error: #{e.class}: #{e.message}"
-    warn "capture_session error: #{e.message}"
   end
 end
 
@@ -105,10 +98,7 @@ if __FILE__ == $0
     exit 0
   end
   # child continues detached
-  begin
-    Process.setsid
-  rescue StandardError
-  end
+  Process.setsid
   $stdin.reopen(File::NULL)
   $stdout.reopen(CaptureSession::LOG_PATH, "a")
   $stderr.reopen(CaptureSession::LOG_PATH, "a")

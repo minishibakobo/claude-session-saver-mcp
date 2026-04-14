@@ -14,7 +14,6 @@ module RecoverUnsavedSessions
     File.open(LOG_PATH, "a") do |f|
       f.puts "[#{Time.now.iso8601}] [recover_unsaved_sessions] #{message}"
     end
-  rescue StandardError
   end
 
   def self.find_transcript_files(projects_dir)
@@ -72,9 +71,6 @@ module RecoverUnsavedSessions
         last_interaction_at: last_interaction_at
       )
       recovered += 1
-    rescue => e
-      log "error processing #{path}: #{e.class}: #{e.message}"
-      warn "recover_unsaved_sessions: error processing #{path}: #{e.message}"
     end
 
     log "done: recovered=#{recovered} skipped=#{skipped} total_scanned=#{transcripts.size}"
@@ -90,9 +86,6 @@ module RecoverUnsavedSessions
       rescue JSON::ParserError
         nil
       end
-  rescue => e
-    warn "recover: failed to read #{transcript_path}: #{e.message}"
-    []
   end
 
   def self.build_content(messages)
@@ -123,10 +116,7 @@ if __FILE__ == $0
     RecoverUnsavedSessions.log "parent exiting, detached child pid=#{pid}"
     exit 0
   end
-  begin
-    Process.setsid
-  rescue StandardError
-  end
+  Process.setsid
   $stdin.reopen(File::NULL)
   $stdout.reopen(RecoverUnsavedSessions::LOG_PATH, "a")
   $stderr.reopen(RecoverUnsavedSessions::LOG_PATH, "a")
