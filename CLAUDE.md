@@ -5,18 +5,68 @@
 Claude Code / Desktop の全セッション履歴を SQLite に保存する書き込み専用 MCP サーバー。
 読み取りは chiebukuro-mcp に DB 登録して行う。
 
+long-term-memory が「厳選された記憶」を扱うのに対し、本プロジェクトは「益体ないやりとり含む全量ログ」を格納する。責務分離。
+
+詳細は README.md 参照。
+
 ## テスト
 
+```
 bundle exec rake test
+```
 
-テスト用 DB はインメモリ SQLite。外部 DB 不要。
+テスト用 DB はインメモリ SQLite。外部 DB 不要。全 24 tests。
 
 ## 依存
 
 - sqlite3, sqlite-vec, mcp, informers
-- require 'sqlite_vec' (アンダースコア。ハイフンではない)
-- MCP::Tool::Response は error: キーワード (is_error: ではない)
+- `require 'sqlite_vec'` (アンダースコア。ハイフンではない)
+- `MCP::Tool::Response` は `error:` キーワード (`is_error:` ではない)
 
 ## Ruby
 
-Ruby 4.0.1。frozen_string_literal マジックコメント不要。
+Ruby 4.0.1。frozen_string_literal マジックコメント不要（Ruby 4.0 からデフォルト有効）。
+
+## 例外ハンドリング
+
+- 空の `rescue StandardError` と broad `rescue => e` で握りつぶすのは禁止
+- 想定外例外はそのままクラッシュさせる（silent failure 厳禁）
+- 具体的な既知例外だけ名指しで rescue（`rescue JSON::ParserError => e` など）
+
+## Hook 周りのナレッジ
+
+### 設定ファイルの位置
+
+- hook は **`~/.claude/settings.json`** に置く（`.local` 無しの方）
+- `~/.claude/settings.local.json` はプロジェクト local 用で、user level hook として発火しない
+- 公式 docs の hook 階層に `~/.claude/settings.local.json` は載ってない
+
+### Ruby 側で fork してはいけない
+
+- macOS の **ObjC fork safety** により、`onnxruntime` (informers 経由) が load された後の子プロセスで `dlopen` するとクラッシュする
+- エラー: `objc[PID]: +[__NSCFConstantString initialize] may have been in progress in another thread when fork() was called. We cannot safely call it or ignore it in the fork() child process. Crashing instead.`
+- 解決: Ruby 側で `Process.fork` を使わず、Claude Code hook の `async: true` に任せる
+
+### Hook イベントの選び方
+
+- `Stop`: 毎ターン（応答完了ごと）発火。セッション保存には冗長
+- `SessionEnd`: セッション終了時に 1 回だけ発火。本プロジェクトはこれを採用
+- `SessionStart`: セッション開始時。未保存 transcript の自動回収に使う
+
+### 取りこぼし対策
+
+- SessionEnd が発火しないケース（クラッシュ、強制終了、Claude Code 自体のバグ）に備えて、SessionStart hook で `~/.claude/projects/` 配下の transcript を全 scan
+- `content_hash` (SHA256) で idempotent。何度 scan しても重複は起きない
+
+## 外部連携の扱い
+
+chiebukuro.json への DB 追記や Claude Code hook 登録など外部連携は、実装・動作確認が全て完了してから**最後の最後**に行う。実装中に触らない。
+
+Hook 登録作業は `.claude/skills/claude-session-saver-install-hooks/` スキル参照。
+
+## ログ
+
+hook 実行ログ: `~/.claude/session-saver-hook.log`
+
+- 各 hook の fire / stored / recovered を記録
+- 問題調査時はここを見る
