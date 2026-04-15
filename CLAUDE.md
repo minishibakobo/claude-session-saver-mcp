@@ -15,7 +15,7 @@ long-term-memory が「厳選された記憶」を扱うのに対し、本プロ
 bundle exec rake test
 ```
 
-テスト用 DB はインメモリ SQLite。外部 DB 不要。全 24 tests。
+テスト用 DB はインメモリ SQLite。外部 DB 不要。全 32 tests。
 
 ## 依存
 
@@ -70,8 +70,10 @@ Hook 登録作業は `.claude/skills/claude-session-saver-install-hooks/` スキ
 - `chiebukuro.json` は **iCloud 同期**（dotfiles 経由）
 - → `chiebukuro.json` に書く `path` は全 Mac で同一ディレクトリを指す必要がある
 - → 全 Mac で同じユーザー名 + 同じ ghq convention (`~/dev/src/<domain>/<org>/<repo>/`) で clone しておく
-- Mac 間の session 内容は別々（cross-Mac 同期はしない）
-- 将来マージが必要なら long-term-memory と同じ dump/merge (iCloud NDJSON) パターンを足す
+- Mac 間の session 内容は別々（hook では cross-Mac 同期しない）
+- マージしたいときは `scripts/dump_sessions.rb` / `scripts/merge_sessions.rb` を使う（long-term-memory と同じ iCloud NDJSON パターン）
+- dump 先は `chiebukuro-mcp/dump/claude-session-saver/` （long-term-memory と schema が違うのでサブディレクトリ分離）
+- skill: `/claude-session-saver-dump`, `/claude-session-saver-sync`
 
 詳細は README.md の「複数 Mac で使うときの前提」セクション参照。新規 Mac セットアップ手順もそこにある。
 

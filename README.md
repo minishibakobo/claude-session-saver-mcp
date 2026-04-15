@@ -25,7 +25,30 @@ Claude Code / Claude Desktop との全セッション履歴を SQLite に保存�
 - そこに書く `path` は **全 Mac で同一ディレクトリ** を指す必要がある
 - → 全 Mac で **同じユーザー名 + 同じ ghq convention (`~/dev/src/<domain>/<org>/<repo>/`)** で clone しておく
 
-この制約さえ守れば、各 Mac で独立に hook が動いて各ローカル DB に保存される。Mac 間の session 内容は別々（cross-Mac 同期はしない）。DB マージが必要になったら、別途 dump/merge スクリプトを足す。
+この制約さえ守れば、各 Mac で独立に hook が動いて各ローカル DB に保存される。Mac 間の session 内容は別々（cross-Mac 同期は自動では走らない）。
+
+### Mac 間で session をマージしたいとき
+
+long-term-memory と同じ **iCloud Drive 経由の NDJSON dump/merge** 方式で明示的に同期する。DB 本体は iCloud に乗せない（バイナリ同期は壊れやすいので）。
+
+| 要素 | 場所 |
+|------|------|
+| dump NDJSON | `~/Library/Mobile Documents/com~apple~CloudDocs/chiebukuro-mcp/dump/claude-session-saver/{hostname}_{timestamp}.ndjson` |
+| dump script | `scripts/dump_sessions.rb` |
+| merge script | `scripts/merge_sessions.rb` |
+
+**注意**: dump ディレクトリは `chiebukuro-mcp/dump/` を long-term-memory と共有するが、schema が違うので **`claude-session-saver/` サブディレクトリ配下に分離**している。
+
+運用フロー:
+
+1. 各 Mac で `bundle exec ruby scripts/dump_sessions.rb` → iCloud に NDJSON
+2. iCloud 同期を待つ
+3. 各 Mac で `bundle exec ruby scripts/merge_sessions.rb` → 他 Mac 分を取り込み（自 Mac 分も含めて冪等、`content_hash` で重複 skip）
+
+Claude Code 内からは skill で実行:
+
+- `/claude-session-saver-dump`
+- `/claude-session-saver-sync`
 
 ### 新しい Mac でセットアップする流れ
 
@@ -95,7 +118,7 @@ Ruby 4.0.1 / rbenv 前提。
 bundle exec rake test
 ```
 
-全 24 tests pass で OK。
+全 32 tests pass で OK。
 
 ### 4. Claude Code hooks 登録
 
@@ -177,11 +200,15 @@ claude-session-saver-mcp/
 │   ├── mcp_server.rb           # MCP サーバー本体
 │   ├── start_mcp.sh            # MCP 起動スクリプト
 │   ├── capture_session.rb      # SessionEnd hook
-│   └── recover_unsaved_sessions.rb  # SessionStart hook
+│   ├── recover_unsaved_sessions.rb  # SessionStart hook
+│   ├── dump_sessions.rb        # iCloud へ NDJSON dump
+│   └── merge_sessions.rb       # iCloud 上の NDJSON を取り込み
 ├── test/
 ├── db/                         # claude-session.db (gitignored)
 └── .claude/skills/
-    └── claude-session-saver-install-hooks/
+    ├── claude-session-saver-install-hooks/
+    ├── claude-session-saver-dump/
+    └── claude-session-saver-sync/
 ```
 
 ## 設計判断
