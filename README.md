@@ -59,7 +59,7 @@ Claude Code 内からは skill で実行:
 5. Claude Code 再起動 → hooks 発火、SessionStart で scan が走って空の DB が初期化される
 6. 以降、この Mac で使ったセッションが自動保存される
 
-**`.claude/skills/claude-session-saver-install-hooks/SKILL.md` は hook だけの面倒見。README / CLAUDE.md も必ず通読すること。**
+**`.claude/skills/claude-session-saver-register/SKILL.md` は hook・MCP 登録両方の面倒見。README / CLAUDE.md も必ず通読すること。**
 
 ## 動作の流れ
 
@@ -122,7 +122,7 @@ bundle exec rake test
 
 ### 4. Claude Code hooks 登録
 
-スキル `claude-session-saver-install-hooks` を使う。詳細は `.claude/skills/claude-session-saver-install-hooks/SKILL.md` 参照。
+スキル `claude-session-saver-register` を使う。詳細は `.claude/skills/claude-session-saver-register/SKILL.md` 参照。
 
 要点:
 
@@ -206,7 +206,7 @@ claude-session-saver-mcp/
 ├── test/
 ├── db/                         # claude-session.db (gitignored)
 └── .claude/skills/
-    ├── claude-session-saver-install-hooks/
+    ├── claude-session-saver-register/
     ├── claude-session-saver-dump/
     └── claude-session-saver-sync/
 ```

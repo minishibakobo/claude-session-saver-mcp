@@ -62,7 +62,7 @@ Ruby 4.0.1。frozen_string_literal マジックコメント不要（Ruby 4.0 か
 
 chiebukuro.json への DB 追記や Claude Code hook 登録など外部連携は、実装・動作確認が全て完了してから**最後の最後**に行う。実装中に触らない。
 
-Hook 登録作業は `.claude/skills/claude-session-saver-install-hooks/` スキル参照。
+Hook 登録・Claude Desktop MCP 登録は `.claude/skills/claude-session-saver-register/` スキル参照。
 
 ## 複数 Mac で使うときの前提
 
