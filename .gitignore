@@ -1,3 +1,7 @@
 /vendor/
 /db/*.db
 /.bundle/
+
+# SQLite WAL/SHM runtime files
+db/*.db-shm
+db/*.db-wal
