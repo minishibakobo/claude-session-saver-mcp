@@ -5,6 +5,7 @@ require "digest"
 require "time"
 require_relative "embedder"
 require_relative "keyword_extractor"
+require_relative "content_sanitizer"
 
 class SessionStore
   attr_reader :db
@@ -24,6 +25,7 @@ class SessionStore
   end
 
   def store(content:, source:, started_at:, last_interaction_at:, project: nil, tags: nil)
+    content      = ContentSanitizer.sanitize(content)
     content_hash = Digest::SHA256.hexdigest(content)
 
     existing = @db.execute(

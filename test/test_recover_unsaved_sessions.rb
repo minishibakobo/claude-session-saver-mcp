@@ -38,6 +38,12 @@ class TestRecoverUnsavedSessions < Test::Unit::TestCase
     assert RecoverUnsavedSessions.already_saved?("[user] Hello", @store)
   end
 
+  test "already_saved? は base64 を含む元の content でも保存済みと判定する" do
+    raw = "[user] " + [{ "data" => "A" * 300 }].to_s
+    @store.store(content: raw, source: "claude_code", started_at: "2026-04-14T10:00:00+09:00", last_interaction_at: "2026-04-14T11:00:00+09:00")
+    assert RecoverUnsavedSessions.already_saved?(raw, @store)
+  end
+
   test "already_saved? returns false for new content" do
     assert_false RecoverUnsavedSessions.already_saved?("[user] New content", @store)
   end

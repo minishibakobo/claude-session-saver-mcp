@@ -82,4 +82,12 @@ class TestSessionStore < Test::Unit::TestCase
     stats = @store.stats
     assert_equal 0, stats[:total]
   end
+  test "store は画像の base64 を除いた content を保存し、除く前と後で同じ行とみなす" do
+    raw = [{ "type" => "image", "source" => { "data" => "A" * 300 } }].to_s
+    args = { source: "claude_code", started_at: "2026-04-14T10:00:00+09:00", last_interaction_at: "2026-04-14T11:00:00+09:00" }
+    id = @store.store(content: raw, **args)
+    stored = @store.db.execute("SELECT content FROM sessions WHERE id = ?", [id]).first["content"]
+    assert_not_include stored, "A" * 300
+    assert_equal id, @store.store(content: ContentSanitizer.sanitize(raw), **args)
+  end
 end

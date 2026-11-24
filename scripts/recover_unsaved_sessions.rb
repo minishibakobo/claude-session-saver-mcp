@@ -21,7 +21,7 @@ module RecoverUnsavedSessions
   end
 
   def self.already_saved?(content, store)
-    content_hash = Digest::SHA256.hexdigest(content)
+    content_hash = Digest::SHA256.hexdigest(ContentSanitizer.sanitize(content))
     row = store.db.execute(
       "SELECT id FROM sessions WHERE content_hash = ?", [content_hash]
     ).first
