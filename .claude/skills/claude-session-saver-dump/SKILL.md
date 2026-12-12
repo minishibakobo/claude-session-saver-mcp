@@ -14,7 +14,7 @@ dump 先は long-term-memory と共有する `chiebukuro-mcp/dump/` 配下の
 ## dump 実行
 
 ```bash
-cd /Users/bash/dev/src/github.com/bash0C7/claude-session-saver-mcp
+cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp
 bundle exec ruby scripts/dump_sessions.rb
 ```
 
