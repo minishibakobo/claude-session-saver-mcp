@@ -17,7 +17,7 @@ Claude Code / Claude Desktop との全セッション履歴を SQLite に保存�
 
 | 要素 | 場所 | 同期 |
 |------|------|------|
-| DB (`claude-session.db`) | `~/dev/src/github.com/bash0C7/claude-session-saver-mcp/db/` | 各 Mac ローカル（iCloud 外） |
+| DB (`claude-session.db`) | `~/dev/src/github.com/minishibakobo/claude-session-saver-mcp/db/` | 各 Mac ローカル（iCloud 外） |
 | 設定 (`chiebukuro.json`) | `~/Library/Mobile Documents/com~apple~CloudDocs/dotfiles/chiebukuro-mcp/chiebukuro-mcp/` | iCloud 同期 |
 | Hook (`~/.claude/settings.json`) | dotfiles → symlink | GNU stow + iCloud 同期 |
 
@@ -53,7 +53,7 @@ Claude Code 内からは skill で実行:
 ### 新しい Mac でセットアップする流れ
 
 1. 同じユーザー名 `bash` でログイン
-2. `ghq get git@github.com:bash0C7/claude-session-saver-mcp.git` で clone（path が前 Mac と同じになる）
+2. `ghq get git@github.com:minishibakobo/claude-session-saver-mcp.git` で clone（path が前 Mac と同じになる）
 3. `bundle install`
 4. dotfiles を stow で展開（`~/.claude/settings.json` が symlink で準備される）
 5. Claude Code 再起動 → hooks 発火、SessionStart で scan が走って空の DB が初期化される
@@ -99,13 +99,13 @@ recover_unsaved_sessions.rb
 ### 1. リポジトリ取得
 
 ```bash
-ghq get git@github.com:bash0C7/claude-session-saver-mcp.git
+ghq get git@github.com:minishibakobo/claude-session-saver-mcp.git
 ```
 
 ### 2. 依存インストール
 
 ```bash
-cd ~/dev/src/github.com/bash0C7/claude-session-saver-mcp
+cd ~/dev/src/github.com/minishibakobo/claude-session-saver-mcp
 bundle config set --local path 'vendor/bundle'
 bundle install
 ```
@@ -138,7 +138,7 @@ bundle exec rake test
 {
   "mcpServers": {
     "claude-session-saver": {
-      "command": "/Users/<user>/dev/src/github.com/bash0C7/claude-session-saver-mcp/scripts/start_mcp.sh"
+      "command": "/Users/<user>/dev/src/github.com/minishibakobo/claude-session-saver-mcp/scripts/start_mcp.sh"
     }
   }
 }
@@ -152,7 +152,7 @@ chiebukuro.json に以下を追加:
 {
   "databases": {
     "claude_session": {
-      "path": "/Users/<user>/dev/src/github.com/bash0C7/claude-session-saver-mcp/db/claude-session.db",
+      "path": "/Users/<user>/dev/src/github.com/minishibakobo/claude-session-saver-mcp/db/claude-session.db",
       "description": "Claude Code / Desktop の全セッション履歴",
       "semantic_search": {
         "vec_table": "sessions_vec",

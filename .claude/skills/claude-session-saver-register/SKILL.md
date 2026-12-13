@@ -65,7 +65,7 @@ Merge this into `~/.claude/settings.json` under the top-level `"hooks"` key (cre
         "hooks": [
           {
             "type": "command",
-            "command": "cd /Users/bash/dev/src/github.com/bash0C7/claude-session-saver-mcp && bundle exec ruby scripts/capture_session.rb",
+            "command": "cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp && bundle exec ruby scripts/capture_session.rb",
             "async": true
           }
         ]
@@ -76,7 +76,7 @@ Merge this into `~/.claude/settings.json` under the top-level `"hooks"` key (cre
         "hooks": [
           {
             "type": "command",
-            "command": "cd /Users/bash/dev/src/github.com/bash0C7/claude-session-saver-mcp && bundle exec ruby scripts/recover_unsaved_sessions.rb",
+            "command": "cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp && bundle exec ruby scripts/recover_unsaved_sessions.rb",
             "async": true
           }
         ]
@@ -120,7 +120,7 @@ Expected lines:
 #### 7. DB row count sanity check
 
 ```bash
-sqlite3 /Users/bash/dev/src/github.com/bash0C7/claude-session-saver-mcp/db/claude-session.db \
+sqlite3 /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp/db/claude-session.db \
   "SELECT COUNT(*) FROM sessions;"
 ```
 
@@ -155,7 +155,7 @@ Add `claude-session-saver` under `mcpServers` in `~/Library/Application Support/
 {
   "mcpServers": {
     "claude-session-saver": {
-      "command": "/Users/bash/dev/src/github.com/bash0C7/claude-session-saver-mcp/scripts/start_mcp.sh"
+      "command": "/Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp/scripts/start_mcp.sh"
     }
   }
 }
