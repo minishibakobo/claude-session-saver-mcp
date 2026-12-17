@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-ruby "4.0.4"
+ruby "4.0.10"
 
 gem "sqlite3"
 gem "sqlite-vec"
