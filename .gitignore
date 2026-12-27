@@ -7,4 +7,6 @@ db/*.db-shm
 db/*.db-wal
 .picoruby/
 picoruby/.bundle/
-picoruby/lint/.bundle/
+!picoruby/lint/.bundle/
+picoruby/lint/.bundle/*
+!picoruby/lint/.bundle/config
