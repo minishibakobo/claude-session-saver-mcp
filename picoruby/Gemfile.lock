@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/minishibakobo/picoruby-bundler
-  revision: c81a14ecb0896465808f3153c09b8392c2b68d0a
-  ref: c81a14e
+  revision: e8f9805e1a5c06442a56c7a94f115ae60f2b1db7
+  ref: e8f9805
   specs:
     bundler-picoruby (0.1.0)
 
