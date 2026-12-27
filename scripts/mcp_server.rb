@@ -10,6 +10,7 @@ class ClaudeSessionSave < MCP::Tool
   description "Claude Code / Desktop のセッション履歴を保存する。summary と keywords を自動生成する。"
 
   input_schema(
+    additionalProperties: false,
     properties: {
       content:             { type: "string", description: "セッション全文テキスト" },
       source:              { type: "string", description: "claude_code | claude_desktop" },
@@ -42,7 +43,7 @@ end
 class ClaudeSessionStats < MCP::Tool
   description "セッション履歴 DB の統計情報（総件数・source 別・最古/最新日時）を返す"
 
-  input_schema(properties: {})
+  input_schema(properties: {}, additionalProperties: false)
 
   class << self
     def call(server_context:)
@@ -56,6 +57,9 @@ class ClaudeSessionStats < MCP::Tool
 end
 
 if __FILE__ == $0
+  # 既定の trap のままだと、PicoRuby は $stdin.gets が戻るまで signal を処理しない。
+  %w[INT TERM].each { |signal| Signal.trap(signal, "SYSTEM_DEFAULT") }
+
   store  = SessionStore.new(DB_PATH)
   server = MCP::Server.new(
     name:    "claude-session-saver",

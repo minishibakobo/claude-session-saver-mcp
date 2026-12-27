@@ -41,9 +41,9 @@ long-term-memory と同じ **iCloud Drive 経由の NDJSON dump/merge** 方式�
 
 運用フロー:
 
-1. 各 Mac で `bundle exec ruby scripts/dump_sessions.rb` → iCloud に NDJSON
+1. 各 Mac で `.picoruby/bin/ruby -rbundler/setup scripts/dump_sessions.rb` → iCloud に NDJSON
 2. iCloud 同期を待つ
-3. 各 Mac で `bundle exec ruby scripts/merge_sessions.rb` → 他 Mac 分を取り込み（自 Mac 分も含めて冪等、`content_hash` で重複 skip）
+3. 各 Mac で `.picoruby/bin/ruby -rbundler/setup scripts/merge_sessions.rb` → 他 Mac 分を取り込み（自 Mac 分も含めて冪等、`content_hash` で重複 skip）
 
 Claude Code 内からは skill で実行:
 
@@ -54,7 +54,7 @@ Claude Code 内からは skill で実行:
 
 1. 同じユーザー名 `bash` でログイン
 2. `ghq get git@github.com:minishibakobo/claude-session-saver-mcp.git` で clone（path が前 Mac と同じになる）
-3. `bundle install`
+3. `rake runtime && rake model`
 4. dotfiles を stow で展開（`~/.claude/settings.json` が symlink で準備される）
 5. Claude Code 再起動 → hooks 発火、SessionStart で scan が走って空の DB が初期化される
 6. 以降、この Mac で使ったセッションが自動保存される
@@ -106,19 +106,19 @@ ghq get git@github.com:minishibakobo/claude-session-saver-mcp.git
 
 ```bash
 cd ~/dev/src/github.com/minishibakobo/claude-session-saver-mcp
-bundle config set --local path 'vendor/bundle'
-bundle install
+rake runtime   # PicoRuby と gem を用意する
+rake model     # 埋め込みモデル（約180MB）を取っておく
 ```
 
-Ruby 4.0.1 / rbenv 前提。
+PicoRuby の上で動く。CRuby 4.1.0（`.ruby-version`）、git、C compiler、OpenSSL、libffi は PicoRuby の build に使う。
 
 ### 3. テスト
 
 ```bash
-bundle exec rake test
+rake
 ```
 
-全 32 tests pass で OK。
+全部 pass で OK。
 
 ### 4. Claude Code hooks 登録
 
@@ -193,7 +193,8 @@ CREATE VIRTUAL TABLE sessions_vec USING vec0(...);        -- 768-dim
 ```
 claude-session-saver-mcp/
 ├── lib/
-│   ├── embedder.rb             # ruri-v3-310m ONNX embedder
+│   ├── embedder.rb             # embeddinggemma-2 の埋め込み
+│   ├── sentence_piece.rb       # 埋め込みモデルの tokenizer
 │   ├── keyword_extractor.rb    # summary / keywords 自動生成
 │   └── session_store.rb        # SessionStore (core DB ops)
 ├── scripts/
@@ -202,7 +203,8 @@ claude-session-saver-mcp/
 │   ├── capture_session.rb      # SessionEnd hook
 │   ├── recover_unsaved_sessions.rb  # SessionStart hook
 │   ├── dump_sessions.rb        # iCloud へ NDJSON dump
-│   └── merge_sessions.rb       # iCloud 上の NDJSON を取り込み
+│   ├── merge_sessions.rb       # iCloud 上の NDJSON を取り込み
+│   └── rebuild_embeddings.rb   # 全件を新しい埋め込みモデルへ移す
 ├── test/
 ├── db/                         # claude-session.db (gitignored)
 └── .claude/skills/
@@ -210,6 +212,16 @@ claude-session-saver-mcp/
     ├── claude-session-saver-dump/
     └── claude-session-saver-sync/
 ```
+
+## 埋め込みモデルの切り替え
+
+以前のモデル（`ruri-v3-310m`）で作った DB は、そのまま使える。`embeddinggemma-2` へ移すには、1回だけ実行する:
+
+```bash
+.picoruby/bin/ruby -rbundler/setup scripts/rebuild_embeddings.rb
+```
+
+先に全件のベクトルを作り、最後に一度で入れ替える。途中で止めても DB は変わらない。
 
 ## 設計判断
 
@@ -232,8 +244,8 @@ hook の実行状況は `~/.claude/session-saver-hook.log` に出る。問題調
 
 ## 依存
 
-- Ruby 4.0.1 (rbenv)
-- sqlite3, sqlite-vec, mcp, informers
+- PicoRuby（build に CRuby 4.1.0）
+- sqlite3, sqlite-vec, mcp, onnxruntime
 - test-unit (test)
 
 ## ライセンス

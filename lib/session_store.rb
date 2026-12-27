@@ -14,7 +14,8 @@ class SessionStore
     @db = SQLite3::Database.new(db_path)
     @db.results_as_hash = true
     @db.busy_timeout = 5000
-    @embedder = embedder || Embedder.new
+    @embedder = embedder
+    @embedders = {}
     setup_extensions
     setup_pragmas
     create_schema
@@ -37,22 +38,24 @@ class SessionStore
     keywords      = KeywordExtractor.extract(content)
     keywords_json = JSON.generate(keywords)
     tags_json     = tags ? JSON.generate(tags) : nil
+    embed_text    = "#{summary} #{keywords.join(' ')}"
 
-    @db.execute(
-      "INSERT INTO sessions (content, source, project, tags, content_hash, started_at, last_interaction_at, summary, keywords) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [content, source, project, tags_json, content_hash, started_at, last_interaction_at, summary, keywords_json]
-    )
-    id = @db.last_insert_row_id
-
-    embed_text     = "#{summary} #{keywords.join(' ')}"
-    embedding      = @embedder.embed(embed_text)
-    embedding_blob = embedding.pack("f*")
-    @db.execute(
-      "INSERT INTO sessions_vec(session_id, embedding) VALUES (?, ?)",
-      [id, embedding_blob]
-    )
-
-    id
+    # ベクトルを作れなければ session も残さない。作る間に rebuild が model を替えたら、作り直す。
+    loop do
+      embedder       = current_embedder
+      embedding_blob = embedder.embed(embed_text).pack("f*")
+      id = @db.transaction(:immediate) do
+        next unless embedder.equal?(current_embedder)
+        @db.execute(
+          "INSERT INTO sessions (content, source, project, tags, content_hash, started_at, last_interaction_at, summary, keywords) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          [content, source, project, tags_json, content_hash, started_at, last_interaction_at, summary, keywords_json]
+        )
+        session_id = @db.last_insert_row_id
+        @db.execute("INSERT INTO sessions_vec(session_id, embedding) VALUES (?, ?)", [session_id, embedding_blob])
+        session_id
+      end
+      return id if id
+    end
   end
 
   def stats
@@ -67,6 +70,13 @@ class SessionStore
   end
 
   private
+
+  # DB のベクトルを作った model を使う。model は最初に使う時に読まれる。
+  def current_embedder
+    return @embedder if @embedder
+    name = Embedder.model_of(@db, "sessions_vec")
+    @embedders[name] ||= Embedder.new(name)
+  end
 
   def setup_extensions
     @db.enable_load_extension(true)
@@ -112,13 +122,13 @@ class SessionStore
       )
     SQL
 
-    vector_size = @embedder.class::VECTOR_SIZE
     @db.execute(<<~SQL)
       CREATE VIRTUAL TABLE IF NOT EXISTS sessions_vec USING vec0(
         session_id INTEGER PRIMARY KEY,
-        embedding FLOAT[#{vector_size}]
+        embedding FLOAT[#{Embedder::VECTOR_SIZE}]
       )
     SQL
+    Embedder.record_model_once(@db, "sessions_vec", default: @embedder ? @embedder.name : Embedder::DEFAULT)
 
     @db.execute(<<~SQL)
       CREATE TRIGGER IF NOT EXISTS sessions_ai

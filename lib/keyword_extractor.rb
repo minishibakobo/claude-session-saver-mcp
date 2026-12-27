@@ -65,7 +65,8 @@ module KeywordExtractor
       freq[key] += 1
       case_map[key] ||= t
     end
-    freq.sort_by { |_, count| -count }.map { |key, _| case_map[key] }
+    # 同じ回数なら、先に出た語を先にする。
+    freq.each_with_index.sort_by { |(_, count), index| [-count, index] }.map { |(key, _), _| case_map[key] }
   end
 
   private_class_method :clean, :tokenize, :filter, :score

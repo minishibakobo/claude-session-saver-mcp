@@ -1,0 +1,4 @@
+# 静的検査の道具。CRuby で使う。
+source "https://rubygems.org"
+
+gem "rubocop", "1.93.0"
