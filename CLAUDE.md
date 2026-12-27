@@ -12,26 +12,34 @@ long-term-memory が「厳選された記憶」を扱うのに対し、本プロ
 ## テスト
 
 ```
-bundle exec rake test
+rake
 ```
 
-テスト用 DB はインメモリ SQLite。外部 DB 不要。全 32 tests。
+静的検査の後、PicoRuby で test を回す。テスト用 DB はインメモリ SQLite。外部 DB もモデルも不要。本物のモデルとの比較は `rake test:model`。
 
 ## 依存
 
-- sqlite3, sqlite-vec, mcp, informers
+- sqlite3, sqlite-vec, mcp, onnxruntime
 - `require 'sqlite_vec'` (アンダースコア。ハイフンではない)
 - `MCP::Tool::Response` は `error:` キーワード (`is_error:` ではない)
 
 ## Ruby
 
-Ruby 4.0.1。frozen_string_literal マジックコメント不要（Ruby 4.0 からデフォルト有効）。
+PicoRuby の上で動く。CRuby 4.1.0 は PicoRuby の build と静的検査にだけ使う（用意は `rake runtime`）。script は `.picoruby/bin/ruby -rbundler/setup scripts/...` で実行する。
+
+frozen_string_literal マジックコメント不要（Ruby 4.0 からデフォルト有効）。
 
 ## 例外ハンドリング
 
 - 空の `rescue StandardError` と broad `rescue => e` で握りつぶすのは禁止
 - 想定外例外はそのままクラッシュさせる（silent failure 厳禁）
 - 具体的な既知例外だけ名指しで rescue（`rescue JSON::ParserError => e` など）
+
+## 埋め込みモデル
+
+- Google の `embeddinggemma-2`（768 次元）。最初に使う時に取り、読む
+- どのモデルで作った DB かは `embedding_model` テーブルに記録する。記録の無い DB は `ruri-v3-310m` で作った物で、そのモデルのまま使い続ける
+- 新しいモデルへ移すのは `scripts/rebuild_embeddings.rb` だけ。全件を1つの transaction で入れ替える
 
 ## Hook 周りのナレッジ
 
@@ -43,7 +51,7 @@ Ruby 4.0.1。frozen_string_literal マジックコメント不要（Ruby 4.0 か
 
 ### Ruby 側で fork してはいけない
 
-- macOS の **ObjC fork safety** により、`onnxruntime` (informers 経由) が load された後の子プロセスで `dlopen` するとクラッシュする
+- macOS の **ObjC fork safety** により、`onnxruntime` が load された後の子プロセスで `dlopen` するとクラッシュする
 - エラー: `objc[PID]: +[__NSCFConstantString initialize] may have been in progress in another thread when fork() was called. We cannot safely call it or ignore it in the fork() child process. Crashing instead.`
 - 解決: Ruby 側で `Process.fork` を使わず、Claude Code hook の `async: true` に任せる
 

@@ -22,13 +22,13 @@ ls -lh "/Users/bash/Library/Mobile Documents/com~apple~CloudDocs/chiebukuro-mcp/
 
 ```bash
 cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp
-bundle exec ruby scripts/merge_sessions.rb
+.picoruby/bin/ruby -rbundler/setup scripts/merge_sessions.rb
 ```
 
 ## 取り込み後の件数確認
 
 ```bash
-bundle exec ruby -e "
+.picoruby/bin/ruby -rbundler/setup -e "
 require_relative 'lib/session_store'
 s = SessionStore.new('db/claude-session.db')
 st = s.stats

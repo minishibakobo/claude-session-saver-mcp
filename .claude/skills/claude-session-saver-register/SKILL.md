@@ -45,7 +45,7 @@ Do not skip this step. Hook installation without reading the multi-Mac deploymen
 
 3. **Do not register the same hook in both settings.json and settings.local.json** — causes double-fire.
 
-4. **Path is absolute**. Hook commands run without user shell init, so `~` expansion and rbenv shims may not be in PATH. Use `/Users/<user>/.rbenv/shims/bundle` if `bundle` fails.
+4. **Path is absolute**. Hook commands run without user shell init, so `~` expansion may not work. The command runs the PicoRuby in the repo, so it needs nothing from PATH.
 
 ### Steps
 
@@ -65,7 +65,7 @@ Merge this into `~/.claude/settings.json` under the top-level `"hooks"` key (cre
         "hooks": [
           {
             "type": "command",
-            "command": "cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp && bundle exec ruby scripts/capture_session.rb",
+            "command": "cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp && .picoruby/bin/ruby -rbundler/setup scripts/capture_session.rb",
             "async": true
           }
         ]
@@ -76,7 +76,7 @@ Merge this into `~/.claude/settings.json` under the top-level `"hooks"` key (cre
         "hooks": [
           {
             "type": "command",
-            "command": "cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp && bundle exec ruby scripts/recover_unsaved_sessions.rb",
+            "command": "cd /Users/bash/dev/src/github.com/minishibakobo/claude-session-saver-mcp && .picoruby/bin/ruby -rbundler/setup scripts/recover_unsaved_sessions.rb",
             "async": true
           }
         ]
@@ -191,8 +191,9 @@ In Claude Desktop, ask:
 |---------|-------|-----|
 | No log entries at all | Hooks not fired by Claude Code | Confirm settings.json (not .local); restart Claude Code |
 | `objc[...] fork()` crash dump | Ruby-side fork+onnxruntime | Ensure scripts do NOT fork — rely on `async: true` only |
-| `bundle: command not found` in log | PATH missing rbenv | Replace `bundle` with `/Users/<user>/.rbenv/shims/bundle` in the hook command |
+| `.picoruby/bin/ruby: No such file` | PicoRuby not built | Run `rake runtime` in repo root |
+| `Could not find gem` / `bundle exec` in the hook command | Hook registered before the move to PicoRuby | Replace `bundle exec ruby` with `.picoruby/bin/ruby -rbundler/setup` in `~/.claude/settings.json` |
 | `hook invoked` but no `stored` | Exception during store | Check log for Ruby backtrace after the `fired` line |
 | `skip: transcript empty` | `transcript_path` missing in hook input | Expected for test runs with empty transcript; normal |
 | MCP tool not found in Claude Desktop | Server not registered or not restarted | Verify claude_desktop_config.json, restart Claude Desktop |
-| MCP server crash on startup | bundle not installed | Run `bundle install` in repo root |
+| MCP server crash on startup | PicoRuby not built | Run `rake runtime` in repo root |

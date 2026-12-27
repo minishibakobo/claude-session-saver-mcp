@@ -5,3 +5,6 @@
 # SQLite WAL/SHM runtime files
 db/*.db-shm
 db/*.db-wal
+.picoruby/
+picoruby/.bundle/
+picoruby/lint/.bundle/
