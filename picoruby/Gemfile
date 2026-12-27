@@ -1,4 +1,4 @@
 # server を動かす PicoRuby を build する道具。CRuby で使う。
 source "https://rubygems.org"
 
-plugin "bundler-picoruby", git: "https://github.com/minishibakobo/picoruby-bundler", ref: "22195c5"
+plugin "bundler-picoruby", git: "https://github.com/minishibakobo/picoruby-bundler", ref: "c81a14e"
