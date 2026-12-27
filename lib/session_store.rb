@@ -8,6 +8,11 @@ require_relative "keyword_extractor"
 require_relative "content_sanitizer"
 
 class SessionStore
+  # tags は ["session", ..., 会話の id]
+  SESSION_TAG  = "json_extract(tags, '$[#-1]')".freeze
+  IS_SESSION   = "json_extract(tags, '$[0]') = 'session'".freeze
+  SAME_SESSION = "SELECT id FROM sessions WHERE #{IS_SESSION} AND #{SESSION_TAG} = ?".freeze
+
   attr_reader :db
 
   def initialize(db_path, embedder: nil)
@@ -34,6 +39,10 @@ class SessionStore
     ).first
     return existing["id"] if existing
 
+    session = tags[-1] if tags && tags.size > 1 && tags[0] == "session"
+    longer  = @db.execute("#{SAME_SESSION} AND instr(content, ?) > 0", [session, content]).first if session
+    return longer["id"] if longer
+
     summary       = KeywordExtractor.summarize(content)
     keywords      = KeywordExtractor.extract(content)
     keywords_json = JSON.generate(keywords)
@@ -52,6 +61,7 @@ class SessionStore
         )
         session_id = @db.last_insert_row_id
         @db.execute("INSERT INTO sessions_vec(session_id, embedding) VALUES (?, ?)", [session_id, embedding_blob])
+        delete_shorter(session, content, session_id) if session
         session_id
       end
       return id if id
@@ -76,6 +86,14 @@ class SessionStore
     return @embedder if @embedder
     name = Embedder.model_of(@db, "sessions_vec")
     @embedders[name] ||= Embedder.new(name)
+  end
+
+  # 同じ会話の、content に丸ごと入っている保存を消す
+  def delete_shorter(session, content, except)
+    @db.execute("#{SAME_SESSION} AND id <> ? AND instr(?, content) > 0", [session, except, content]).each do |row|
+      @db.execute("DELETE FROM sessions_vec WHERE session_id = ?", [row["id"]])
+      @db.execute("DELETE FROM sessions WHERE id = ?", [row["id"]])
+    end
   end
 
   def setup_extensions
@@ -110,6 +128,8 @@ class SessionStore
         ON sessions(content_hash)
         WHERE content_hash IS NOT NULL
     SQL
+
+    @db.execute("CREATE INDEX IF NOT EXISTS ix_session ON sessions(#{SESSION_TAG}) WHERE #{IS_SESSION}")
 
     @db.execute(<<~SQL)
       CREATE VIRTUAL TABLE IF NOT EXISTS sessions_fts USING fts5(

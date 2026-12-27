@@ -90,4 +90,34 @@ class TestSessionStore < Test::Unit::TestCase
     assert_not_include stored, "A" * 300
     assert_equal id, @store.store(content: ContentSanitizer.sanitize(raw), **args)
   end
+
+  def save(content, id = "s1", tags: ["session", id])
+    @store.store(content: content, source: "claude_code", tags: tags, started_at: "2026-01-01T00:00:00Z", last_interaction_at: "2026-01-01T00:00:00Z")
+  end
+
+  def saved = @store.db.execute("SELECT content FROM sessions ORDER BY id").map { it["content"] }
+
+  # 続きのある会話は、途中で保存した物が後の物に丸ごと入っている
+  def test_a_longer_save_replaces_the_shorter_one
+    save("[user] こんにちは")
+    save("[user] こんばんは", "s2")
+    id = save("[user] こんにちは\n[assistant] はい", tags: ["session", "recovered", "s1"])
+    assert_equal ["[user] こんばんは", "[user] こんにちは\n[assistant] はい"], saved
+    assert_equal [2, 2], ["sessions_vec", "sessions"].map { @store.db.execute("SELECT count(*) c FROM #{it}").first["c"] }
+    assert_equal [], @store.db.execute("SELECT rowid FROM sessions_fts WHERE sessions_fts MATCH 'こんにちは' AND rowid NOT IN (SELECT id FROM sessions)")
+    assert_equal id, save("[user] こんにちは")
+    assert_equal 2, saved.size
+  end
+
+  def test_a_save_with_other_text_is_kept
+    save("[user] 前の話")
+    save("[user] 別の話で、もっと長い")
+    assert_equal ["[user] 前の話", "[user] 別の話で、もっと長い"], saved
+  end
+
+  def test_notes_with_the_same_tag_are_kept
+    save("メモ", tags: ["note", "ruby"])
+    save("メモの続き", tags: ["note", "ruby"])
+    assert_equal 2, saved.size
+  end
 end
